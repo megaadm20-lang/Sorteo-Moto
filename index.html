@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Sorteo de Números</title>
+  <style>
+    body { font-family: Arial, sans-serif; text-align: center; }
+    .numero {
+      display: inline-block;
+      width: 50px;
+      height: 50px;
+      margin: 5px;
+      background-color: lightgreen;
+      line-height: 50px;
+      cursor: pointer;
+      border-radius: 5px;
+    }
+    .ocupado { background-color: lightcoral; cursor: not-allowed; }
+    form { margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <h1>Sorteo</h1>
+  <div id="numeros"></div>
+
+  <form id="formulario" style="display:none;">
+    <h2>Datos del comprador</h2>
+    <input type="text" id="nombre" placeholder="Nombre" required><br><br>
+    <input type="text" id="apellido" placeholder="Apellido" required><br><br>
+    <input type="text" id="dni" placeholder="DNI" required><br><br>
+    <input type="text" id="telefono" placeholder="Teléfono" required><br><br>
+    <button type="submit">Guardar</button>
+  </form>
+
+  <!-- Scripts de Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database.js"></script>
+
+  <script>
+    // Configuración Firebase (REEMPLAZAR CON TU CONFIG REAL)
+    const firebaseConfig = {
+      apiKey: "AIzaSyDummyKey",
+      authDomain: "dummy-project.firebaseapp.com",
+      databaseURL: "https://dummy-project-default-rtdb.firebaseio.com",
+      projectId: "dummy-project",
+      storageBucket: "dummy-project.appspot.com",
+      messagingSenderId: "1234567890",
+      appId: "1:1234567890:web:dummyappid"
+    };
+
+    // Inicializar Firebase
+    const app = firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    const numerosDiv = document.getElementById("numeros");
+    const form = document.getElementById("formulario");
+    let numeroSeleccionado = null;
+
+    // Crear los 100 números
+    for (let i = 1; i <= 100; i++) {
+      const div = document.createElement("div");
+      div.textContent = i;
+      div.className = "numero";
+      div.onclick = () => seleccionarNumero(i, div);
+      numerosDiv.appendChild(div);
+    }
+
+    // Escuchar cambios en Firebase
+    db.ref("numeros").on("value", snapshot => {
+      const ocupados = snapshot.val() || {};
+      document.querySelectorAll(".numero").forEach(div => {
+        const num = div.textContent;
+        if (ocupados[num]) {
+          div.classList.add("ocupado");
+          div.onclick = null;
+        }
+      });
+    });
+
+    function seleccionarNumero(num, div) {
+      if (div.classList.contains("ocupado")) return;
+      numeroSeleccionado = num;
+      form.style.display = "block";
+    }
+
+    form.onsubmit = e => {
+      e.preventDefault();
+      const datos = {
+        nombre: document.getElementById("nombre").value,
+        apellido: document.getElementById("apellido").value,
+        dni: document.getElementById("dni").value,
+        telefono: document.getElementById("telefono").value
+      };
+      db.ref("numeros/" + numeroSeleccionado).set(datos);
+      form.style.display = "none";
+      form.reset();
+      alert("Número asignado con éxito");
+    };
+  </script>
+</body>
+</html>
